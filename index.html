@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Aivory IG Post Animation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #000;
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-start;
+      overflow: hidden;
+      font-family: 'Manrope', sans-serif;
+    }
+    
+    #canvas {
+      height: 100vh;
+      width: 80vh; 
+      background-image: url('bg.jpg');
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .content-area {
+      position: absolute;
+      top: 10%;
+      left: 10%;
+      right: 10%;
+      display: flex;
+      flex-direction: column;
+      gap: 3vh;
+    }
+
+    .message {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 1vh;
+    }
+
+    .message.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .user-msg {
+      align-self: flex-end;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 1.5vh 2.5vh;
+      border-radius: 2vh;
+      border-bottom-right-radius: 0.5vh;
+      color: #fff;
+      font-weight: 300;
+      font-size: 2.53vh;
+      max-width: 80%;
+      backdrop-filter: blur(5px);
+    }
+
+    .ai-msg {
+      align-self: flex-start;
+      color: #fff;
+      font-weight: 300;
+      font-size: 2.76vh;
+      line-height: 1.6;
+      max-width: 95%;
+    }
+    
+    /* Dynamic Text Container */
+    .dynamic-text-container {
+      margin-top: 1vh;
+      min-height: 8vh;
+      position: relative;
+      width: 100%;
+    }
+
+    .dynamic-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      color: #c8ceb2;
+      font-weight: 400;
+      font-size: 2.76vh;
+      line-height: 1.5;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .dynamic-text.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 1vh;
+      height: 2.7vh;
+      background-color: #c8ceb2;
+      vertical-align: middle;
+      margin-left: 0.5vh;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Chat Input Bar - iOS Liquid Glassmorphism */
+    .chat-input-bar {
+      position: absolute;
+      bottom: 33%; /* Posisi persis di atas area + + + + */
+      left: 10%;
+      right: 10%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 4vh;
+      padding: 1.8vh 2.5vh;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1s ease, transform 1s ease;
+    }
+
+    .chat-input-bar.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chat-input-text {
+      color: rgba(255,255,255,0.9);
+      font-size: 2.3vh;
+      font-weight: 300;
+      display: flex;
+      align-items: center;
+    }
+
+    .chat-input-placeholder {
+      color: rgba(255,255,255,0.4);
+    }
+
+    .chat-input-icon {
+      color: #c8ceb2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s ease;
+    }
+
+    .chat-input-icon.send {
+      transform: scale(1.1);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas">
+    <div class="content-area">
+      
+      <!-- User Question -->
+      <div class="message user-msg" id="msg-user">
+        What is Aivory?
+      </div>
+
+      <!-- AI Answer 1 -->
+      <div class="message ai-msg" id="msg-ai-1">
+        <div id="ai-1-text">Aivory is an end-to-end AI adoption platform. We guide organizations from initial discovery to deployed autonomy.</div>
+      </div>
+
+      <!-- AI Answer 2 -->
+      <div class="message ai-msg" id="msg-ai-2">
+        <div id="ai-2-text">Here's what you can do with Aivory:</div>
+        <div class="dynamic-text-container" id="dynamic-container">
+          <!-- Texts injected via JS -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Chat Input Bar -->
+    <div class="chat-input-bar" id="chat-bar">
+      <div class="chat-input-text" id="chat-input-text">
+        <span class="chat-input-placeholder">Ask Aivory anything...</span>
+      </div>
+      <div class="chat-input-icon" id="chat-send-btn">
+        <svg width="2.5vh" height="2.5vh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const userMsg = document.getElementById('msg-user');
+    const aiMsg1 = document.getElementById('msg-ai-1');
+    const aiMsg2 = document.getElementById('msg-ai-2');
+    const dynamicContainer = document.getElementById('dynamic-container');
+    const chatBar = document.getElementById('chat-bar');
+    const chatInputText = document.getElementById('chat-input-text');
+    const chatSendBtn = document.getElementById('chat-send-btn');
+
+    const dynamicItems = [
+      "Assess AI readiness diagnostic",
+      "Create AI system blueprint",
+      "Map AI roadmaps",
+      "Build automation workflows from natural language",
+      "Deploy pre-built AI agents"
+    ];
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    async function runLoop() {
+      while (true) {
+        // Reset states
+        userMsg.classList.remove('visible');
+        aiMsg1.classList.remove('visible');
+        aiMsg2.classList.remove('visible');
+        chatBar.classList.remove('visible');
+        chatSendBtn.classList.remove('send');
+        chatInputText.innerHTML = '<span class="chat-input-placeholder">Ask Aivory anything...</span>';
+        dynamicContainer.innerHTML = '';
+        
+        // Wait before starting the sequence
+        await sleep(1000);
+
+        // 1. Show Input Bar
+        chatBar.classList.add('visible');
+        await sleep(1500);
+
+        // 2. Type "What is Aivory?"
+        const question = "What is Aivory?";
+        chatInputText.innerHTML = '<span class="cursor" style="height: 2.3vh"></span>';
+        
+        for (let i = 0; i < question.length; i++) {
+          chatInputText.innerHTML = question.substring(0, i + 1) + '<span class="cursor" style="height: 2.3vh"></span>';
+          await sleep(Math.random() * 50 + 50); // Kecepatan ngetik random
+        }
+        
+        await sleep(500);
+        chatSendBtn.classList.add('send');
+        await sleep(300);
+
+        // 3. Send message
+        chatInputText.innerHTML = '<span class="chat-input-placeholder">Ask Aivory anything...</span>';
+        chatSendBtn.classList.remove('send');
+        userMsg.classList.add('visible');
+
+        // 4. AI Replies Stream 1
+        await sleep(800);
+        aiMsg1.classList.add('visible');
+        const ai1TextContainer = document.getElementById('ai-1-text');
+        const aiText1 = "Aivory is an end-to-end AI adoption platform. We guide organizations from initial discovery to deployed autonomy.";
+        let currentText1 = "";
+        ai1TextContainer.innerHTML = '<span class="cursor" style="height: 2.76vh"></span>';
+        
+        for (let i = 0; i < aiText1.length; i++) {
+          currentText1 += aiText1[i];
+          ai1TextContainer.innerHTML = currentText1 + '<span class="cursor" style="height: 2.76vh"></span>';
+          await sleep(Math.random() * 15 + 15); // Kecepatan stream AI
+        }
+        ai1TextContainer.innerHTML = currentText1;
+
+        await sleep(800);
+
+        // AI Replies Stream 2
+        aiMsg2.classList.add('visible');
+        const ai2TextContainer = document.getElementById('ai-2-text');
+        const aiText2 = "Here's what you can do with Aivory:";
+        let currentText2 = "";
+        ai2TextContainer.innerHTML = '<span class="cursor" style="height: 2.76vh"></span>';
+        
+        for (let i = 0; i < aiText2.length; i++) {
+          currentText2 += aiText2[i];
+          ai2TextContainer.innerHTML = currentText2 + '<span class="cursor" style="height: 2.76vh"></span>';
+          await sleep(Math.random() * 15 + 15);
+        }
+        ai2TextContainer.innerHTML = currentText2;
+        
+        await sleep(800);
+
+        // 5. Build dynamic texts
+        const textNodes = dynamicItems.map((text, i) => {
+          const el = document.createElement('div');
+          el.className = 'dynamic-text';
+          el.innerHTML = text + (i === dynamicItems.length - 1 ? '<span class="cursor"></span>' : '');
+          dynamicContainer.appendChild(el);
+          return el;
+        });
+
+        // 6. Loop dynamic texts
+        for (let i = 0; i < textNodes.length; i++) {
+          if (i > 0) {
+            textNodes[i-1].classList.remove('active');
+            await sleep(500);
+          }
+          textNodes[i].classList.add('active');
+          
+          if (i === textNodes.length - 1) {
+            await sleep(3500);
+          } else {
+            await sleep(1800);
+          }
+        }
+
+        // Notify subagent that one full loop is complete
+        document.title = "DONE";
+
+        // Wait before restarting loop
+        await sleep(2000);
+      }
+    }
+
+    runLoop();
+  </script>
+</body>
+</html>
